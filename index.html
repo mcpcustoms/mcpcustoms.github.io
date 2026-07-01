@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>mcp-customs — inspect before you connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil:wght@600;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14171C;
+    --ink-2:#1B1F26;
+    --paper:#EFE8D8;
+    --paper-2:#E5DDC8;
+    --ink-on-paper:#221D14;
+    --cleared:#2F6B4F;
+    --flagged:#B23A2D;
+    --review:#B07F1E;
+    --brass:#C9A227;
+    --ash:#9A9D9B;
+    --line:#2A2F38;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:#E9E6DC;
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .stencil{font-family:'Big Shoulders Stencil',sans-serif; font-weight:800; letter-spacing:0.02em;}
+
+  a{color:inherit;}
+  .wrap{max-width:1040px; margin:0 auto; padding:0 24px;}
+
+  /* ---- header ---- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 24px; border-bottom:1px solid var(--line);
+    flex-wrap:wrap; gap:12px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-size:1.05rem;}
+  .brand .seal{
+    width:28px; height:28px; border-radius:50%;
+    border:2px solid var(--brass); display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono'; font-size:11px; color:var(--brass); font-weight:600;
+  }
+  .brand .wordmark{font-weight:700;}
+  .brand .wordmark .dim{color:var(--ash); font-weight:400;}
+  nav{display:flex; gap:24px; font-size:0.92rem; color:var(--ash);}
+  nav a{text-decoration:none;}
+  nav a:hover{color:#fff;}
+  @media (max-width:520px){ nav{width:100%; gap:16px; font-size:0.85rem;} }
+  nav a:focus-visible, button:focus-visible, input:focus-visible{outline:2px solid var(--brass); outline-offset:2px;}
+
+  /* ---- hero ---- */
+  .hero{padding:64px 0 40px; display:grid; grid-template-columns: 1.1fr 1fr; gap:48px; align-items:center;}
+  @media (max-width:860px){ .hero{grid-template-columns:1fr; padding-top:40px;} }
+  .eyebrow{
+    color:var(--brass); font-size:0.78rem; letter-spacing:0.14em; text-transform:uppercase;
+    margin:0 0 14px; font-weight:600;
+  }
+  h1{
+    font-size:clamp(2.4rem, 5vw, 3.6rem);
+    line-height:1.02; margin:0 0 18px; text-transform:uppercase;
+  }
+  .lede{color:#C9C5B8; font-size:1.08rem; max-width:480px; margin:0 0 28px;}
+  .cli-line{
+    display:flex; align-items:center; gap:12px; background:var(--ink-2); border:1px solid var(--line);
+    border-radius:8px; padding:14px 16px; max-width:480px;
+  }
+  .cli-line .prompt{color:var(--brass);}
+  .cli-line code{flex:1; font-size:0.92rem; color:#E9E6DC;}
+  .copy-btn{
+    background:none; border:1px solid var(--line); color:var(--ash); border-radius:6px;
+    padding:6px 10px; font-size:0.78rem; cursor:pointer; font-family:'IBM Plex Mono';
+  }
+  .copy-btn:hover{color:#fff; border-color:var(--ash);}
+
+  /* ---- report card (signature element) ---- */
+  .report-card{
+    position:relative; background:var(--paper); color:var(--ink-on-paper);
+    border-radius:4px; padding:26px 24px 22px; box-shadow:0 30px 60px -20px rgba(0,0,0,0.55);
+    transform:rotate(-1.2deg);
+  }
+  .report-card::before{
+    content:""; position:absolute; inset:8px; border:1px dashed rgba(34,29,20,0.25); border-radius:2px; pointer-events:none;
+  }
+  .report-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .report-title{font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; color:rgba(34,29,20,0.6); font-weight:600;}
+  .report-target{font-size:1.05rem; font-weight:700; margin-top:2px;}
+  .stamp{
+    font-family:'Big Shoulders Stencil'; font-weight:800; font-size:1.1rem; letter-spacing:0.05em;
+    border:3px solid currentColor; border-radius:6px; padding:6px 14px; transform:rotate(7deg);
+    text-transform:uppercase; white-space:nowrap;
+  }
+  .stamp.cleared{color:var(--cleared);}
+  .stamp.review{color:var(--review);}
+  .stamp.flagged{color:var(--flagged);}
+  .report-score{font-family:'IBM Plex Mono'; font-size:0.85rem; color:rgba(34,29,20,0.7); margin-bottom:14px;}
+  .finding{
+    font-family:'IBM Plex Mono'; font-size:0.78rem; padding:9px 0; border-top:1px solid rgba(34,29,20,0.15);
+    display:flex; gap:10px;
+  }
+  .finding:first-child{border-top:1px solid rgba(34,29,20,0.25);}
+  .sev{font-weight:700; min-width:64px;}
+  .sev.critical, .sev.high{color:var(--flagged);}
+  .sev.medium{color:var(--review);}
+  .sev.low{color:#5b6b62;}
+
+  /* ---- search ---- */
+  .lookup{padding:30px 0 50px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .lookup h2{font-size:1rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); margin:0 0 16px; font-weight:600;}
+  .lookup-row{display:flex; gap:10px; max-width:560px;}
+  .lookup-row input{
+    flex:1; background:var(--ink-2); border:1px solid var(--line); color:#fff; border-radius:6px;
+    padding:13px 14px; font-family:'IBM Plex Mono'; font-size:0.92rem;
+  }
+  .lookup-row input::placeholder{color:#6b6f78;}
+  .lookup-row button{
+    background:var(--brass); color:#1a1500; border:none; border-radius:6px; padding:0 22px;
+    font-weight:700; cursor:pointer; font-size:0.92rem;
+  }
+  .lookup-row button:hover{background:#dcb22e;}
+  .lookup-result{margin-top:18px; font-family:'IBM Plex Mono'; font-size:0.85rem; color:var(--ash); min-height:1.2em;}
+
+  /* ---- ledger ---- */
+  .ledger{padding:50px 0;}
+  .ledger h2{font-size:1rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); margin:0 0 18px; font-weight:600;}
+  table{width:100%; border-collapse:collapse; font-family:'IBM Plex Mono'; font-size:0.86rem;}
+  th{text-align:left; color:var(--ash); font-weight:500; padding:8px 12px; border-bottom:1px solid var(--line); font-size:0.74rem; letter-spacing:0.06em; text-transform:uppercase;}
+  td{padding:13px 12px; border-bottom:1px solid var(--line);}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .pill{display:inline-block; padding:2px 9px; border-radius:3px; font-size:0.74rem; font-weight:700; letter-spacing:0.03em;}
+  .pill.cleared{background:rgba(47,107,79,0.18); color:#7fcaa3;}
+  .pill.review{background:rgba(176,127,30,0.18); color:#e0b34d;}
+  .pill.flagged{background:rgba(178,58,45,0.18); color:#e08274;}
+  .score-cell{color:#cfcbbe;}
+
+  /* ---- how it works ---- */
+  .steps{padding:50px 0; border-top:1px solid var(--line);}
+  .steps h2{font-size:1rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); margin:0 0 28px; font-weight:600;}
+  .step-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:28px;}
+  @media (max-width:760px){ .step-grid{grid-template-columns:1fr;} }
+  .step-num{font-family:'IBM Plex Mono'; color:var(--brass); font-size:0.8rem; margin-bottom:10px;}
+  .step h3{font-size:1.1rem; margin:0 0 8px; text-transform:uppercase;}
+  .step p{color:#A9A6998; color:#aba893; font-size:0.92rem; margin:0;}
+
+  footer{padding:34px 24px; border-top:1px solid var(--line); color:var(--ash); font-size:0.82rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  footer a{text-decoration:none; color:var(--ash);}
+  footer a:hover{color:#fff;}
+
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="seal">MC</div>
+    <div class="wordmark">MCP<span class="dim">·</span>CUSTOMS</div>
+  </div>
+  <nav>
+    <a href="#lookup">Check a server</a>
+    <a href="#ledger">Recent inspections</a>
+    <a href="#cli">CLI</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Open-source · runs offline</p>
+      <h1>Inspect before<br/>you connect</h1>
+      <p class="lede">Every MCP server can read your files, call your APIs, and run commands on your behalf. Check what it actually does before your agent installs it.</p>
+      <div class="cli-line">
+        <span class="prompt">$</span>
+        <code id="cli-cmd">npx mcp-customs scan .</code>
+        <button class="copy-btn" onclick="copyCmd()">copy</button>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-head">
+        <div>
+          <div class="report-title">Inspection report</div>
+          <div class="report-target">payments-mcp-server</div>
+        </div>
+        <div class="stamp flagged">Flagged</div>
+      </div>
+      <div class="report-score">score 9 / 100 — 2 files scanned</div>
+      <div class="finding"><span class="sev critical">CRIT</span><span>MCP001 — shell interpolation in execSync()</span></div>
+      <div class="finding"><span class="sev critical">CRIT</span><span>MCP005 — hidden instruction in tool description</span></div>
+      <div class="finding"><span class="sev high">HIGH</span><span>MCP004 — hardcoded Stripe key in server.js:22</span></div>
+    </div>
+  </section>
+
+  <section class="lookup" id="lookup">
+    <h2>Check a server</h2>
+    <p style="color:var(--ash); font-size:0.85rem; margin:-8px 0 18px; max-width:560px;">Currently a manually-maintained list of 12 servers from the initial launch scan — not yet a live, automatic database. Run the CLI yourself for anything not listed here.</p>
+    <div class="lookup-row">
+      <input id="lookup-input" type="text" placeholder="server name, e.g. excel-mcp-server" />
+      <button onclick="runLookup()">Inspect</button>
+    </div>
+    <div class="lookup-result" id="lookup-result"></div>
+  </section>
+
+  <section class="ledger" id="ledger">
+    <h2>Recently inspected</h2>
+    <table>
+      <thead>
+        <tr><th>Server</th><th>Score</th><th>Stamp</th><th>Inspected</th></tr>
+      </thead>
+      <tbody id="ledger-body">
+        <!-- rows injected by JS -->
+      </tbody>
+    </table>
+  </section>
+
+  <section class="steps">
+    <h2>How it works</h2>
+    <div class="step-grid">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>Scan locally</h3>
+        <p>Run the CLI against any MCP server. Nothing leaves your machine — checks run fully offline.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>Publish the result</h3>
+        <p>Optionally push your report to the public registry so others can look up the server before they install it too.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>Badge your repo</h3>
+        <p>Maintainers add the trust badge to their README. Anyone browsing the repo sees the score before they ever run the install command.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="cli" style="padding:10px 0 60px;">
+    <h2 style="font-size:1rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); font-weight:600;">Add it to CI</h2>
+    <pre class="mono" style="background:var(--ink-2); border:1px solid var(--line); border-radius:8px; padding:18px; overflow-x:auto; font-size:0.82rem; color:#cfcbbe;">- run: npx mcp-customs scan . --sarif results.sarif --fail-on high
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: results.sarif</pre>
+  </section>
+
+</div>
+
+<footer>
+  <span>mcp-customs is open source, Apache-2.0. The CLI stays free regardless of what ships on the registry.</span>
+  <span><a href="#">GitHub</a> · <a href="#">Docs</a> · <a href="#">npm</a></span>
+</footer>
+
+<script>
+  function copyCmd(){
+    const text = document.getElementById('cli-cmd').textContent;
+    navigator.clipboard && navigator.clipboard.writeText(text);
+  }
+
+  const MOCK_DB = {
+    'excel-mcp-server': { score: 97, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared'] },
+    'github-mcp-server': { score: 97, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared'] },
+    'firecrawl-mcp-server': { score: 97, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared'] },
+    'exa-mcp-server': { score: 97, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared'] },
+    'mcp-server-chart': { score: 94, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared (x2)'] },
+    'arxiv-mcp-server': { score: 94, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared (x2)'] },
+    'linkedin-mcp-server': { score: 94, stamp: 'cleared', date: 'Jun 19, 2026', findings: ['MCP007 — no permissions declared (x2)'] },
+    'mcp-server-cloudflare': { score: 0, stamp: 'review', date: 'Jun 19, 2026', findings: ['MCP002 — unsanitized reqPath in sandbox.container.app.ts (flagged for human review, not confirmed)', 'MCP007 — no permissions declared (x25, monorepo-wide)'] },
+    'notion-mcp-server': { score: 29, stamp: 'review', date: 'Jun 19, 2026', findings: ['MCP002 — config path read in init-server.ts (low confidence)', 'MCP007 — no permissions declared'] },
+    'browserbase-mcp-server': { score: 22, stamp: 'review', date: 'Jun 19, 2026', findings: ['MCP002 — likely false positive, reads own package.json'] },
+    'pal-mcp-server': { score: 0, stamp: 'flagged', date: 'Jun 19, 2026', findings: ['All 13 findings are in tests/ — zero runtime-code findings. Stamp is misleading; see writeup.'] },
+    'shadcn-ui-mcp-server': { score: 0, stamp: 'flagged', date: 'Jun 19, 2026', findings: ['2 of 3 findings are in a release script — zero meaningful runtime-code findings. See writeup.'] },
+  };
+
+  function renderLedger(){
+    const body = document.getElementById('ledger-body');
+    body.innerHTML = Object.entries(MOCK_DB).map(([name, d]) => `
+      <tr>
+        <td>${name}</td>
+        <td class="score-cell">${d.score}/100</td>
+        <td><span class="pill ${d.stamp}">${d.stamp}</span></td>
+        <td style="color:var(--ash)">${d.date}</td>
+      </tr>
+    `).join('');
+  }
+  renderLedger();
+
+  function runLookup(prefillKey){
+    const input = document.getElementById('lookup-input');
+    const query = prefillKey || input.value.trim();
+    const result = document.getElementById('lookup-result');
+    if (!query){ result.textContent = ''; return; }
+    input.value = query;
+    result.textContent = 'inspecting…';
+    const key = Object.keys(MOCK_DB).find(k => query.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(query.toLowerCase()));
+    setTimeout(() => {
+      if (key){
+        const d = MOCK_DB[key];
+        const findingsHtml = (d.findings || []).map(f => `<div style="margin-top:4px; color:#aba893;">— ${f}</div>`).join('');
+        result.innerHTML = `<strong>${key}</strong> — score ${d.score}/100 — <span class="pill ${d.stamp}">${d.stamp}</span> — scanned ${d.date}${findingsHtml}`;
+      } else {
+        result.textContent = 'not in the registry yet — run `npx mcp-customs scan` locally and publish the result. (this lookup runs against a small fixed list for now, not a live database)';
+      }
+    }, 400);
+  }
+  document.getElementById('lookup-input').addEventListener('keydown', e => { if(e.key === 'Enter') runLookup(); });
+
+  // deep-link support: ?server=excel-mcp-server runs the lookup automatically on load
+  const params = new URLSearchParams(window.location.search);
+  const deepLinkServer = params.get('server');
+  if (deepLinkServer) runLookup(deepLinkServer);
+</script>
+
+</body>
+</html>
